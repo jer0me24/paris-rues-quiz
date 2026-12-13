@@ -20,6 +20,16 @@
       <p class="lead">Un nom de rue parisienne s'affiche&nbsp;: à vous de trouver dans quel arrondissement elle se trouve.</p>
 
       <fieldset class="choice">
+        <legend>Zone</legend>
+        <div class="seg seg-zone">
+          <label><input type="radio" name="zone" value="tout" checked><span>Tout Paris</span></label>
+          <label><input type="radio" name="zone" value="gauche"><span>Rive gauche</span></label>
+          <label><input type="radio" name="zone" value="droite"><span>Rive droite</span></label>
+        </div>
+        <p class="zone-hint" id="zone-hint"></p>
+      </fieldset>
+
+      <fieldset class="choice">
         <legend>Difficulté</legend>
         <label class="opt"><input type="radio" name="difficulty" value="facile" checked>
           <span><strong>Facile</strong><small>Voies connues&nbsp;: avenues, boulevards, quais et longues rues (<span id="count-known">…</span>)</small></span></label>
@@ -51,7 +61,7 @@
       <div class="progress"><div id="progress-bar"></div></div>
 
       <div class="card question">
-        <span class="lbl">Où se trouve…</span>
+        <span class="lbl" id="question-lbl">Où se trouve…</span>
         <h2 id="street-name">…</h2>
       </div>
 

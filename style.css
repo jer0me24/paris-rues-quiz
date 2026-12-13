@@ -71,6 +71,11 @@ main {
 .seg span { display: block; padding: 10px 28px; font-weight: 700; }
 .seg label:has(input:checked) span { background: var(--primary); color: #fff; }
 .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+.seg-zone { display: flex; width: 100%; }
+.seg-zone label { flex: 1; text-align: center; }
+.seg-zone span { padding: 10px 8px; }
+.zone-hint { color: var(--muted); font-size: .85rem; margin: 6px 0 0; }
+.zone-hint:empty { display: none; }
 
 .btn {
   display: inline-block; border: 2px solid var(--primary); background: #fff; color: var(--primary);
@@ -109,6 +114,7 @@ main {
   max-width: 560px;
   margin: 0 auto;
 }
+.arr.zone-hidden { display: none; }
 .arr {
   border: 2px solid #d9d4c8;
   background: #fff;
@@ -161,6 +167,7 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 12p
 footer a { color: var(--primary-2); }
 
 @media (max-width: 420px) {
+  .seg-zone span { padding: 10px 4px; font-size: .92rem; }
   main { padding: 10px; }
   .card { padding: 16px; }
   .grid { gap: 3px; }

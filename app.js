@@ -47,7 +47,11 @@
       localStorage.setItem(key, String(value));
     } catch (e) { return null; }
   }
-  function bestKey(difficulty, length) { return "parisRuesQuiz.best." + difficulty + "." + length; }
+  // « Tout Paris » garde les anciennes clés (scores déjà enregistrés) ; les rives ont leurs propres clés.
+  function bestKey(difficulty, length, zone) {
+    zone = L.normalizeZone(zone);
+    return "parisRuesQuiz.best." + (zone === "tout" ? "" : zone + ".") + difficulty + "." + length;
+  }
 
   function selected(name) {
     var el = document.querySelector('input[name="' + name + '"]:checked');
@@ -73,6 +77,30 @@
     }
   }
 
+  // Adapte la grille à la zone : masque les arrondissements hors zone et recadre la grille
+  // sur les boutons restants, en conservant leurs positions relatives (disposition « carte »).
+  function applyZone(zone) {
+    var visible = L.zoneArrs(zone);
+    var minC = Infinity, minR = Infinity, maxC = -Infinity, maxR = -Infinity;
+    visible.forEach(function (n) {
+      var p = LAYOUT[n];
+      minC = Math.min(minC, p[0]); minR = Math.min(minR, p[1]);
+      maxC = Math.max(maxC, p[0] + p[2]); maxR = Math.max(maxR, p[1] + p[3]);
+    });
+    var cols = maxC - minC, rows = maxR - minR;
+    var grid = $("grid");
+    grid.style.gridTemplateColumns = "repeat(" + cols + ", 1fr)";
+    grid.style.gridTemplateRows = "repeat(" + rows + ", minmax(0, 1fr))";
+    grid.style.aspectRatio = cols + " / " + rows;
+    for (var n = 1; n <= 20; n++) {
+      var b = buttons[n], p = LAYOUT[n];
+      var show = visible.indexOf(n) !== -1;
+      b.classList.toggle("zone-hidden", !show);
+      b.style.gridColumn = (p[0] - minC + 1) + " / span " + p[2];
+      b.style.gridRow = (p[1] - minR + 1) + " / span " + p[3];
+    }
+  }
+
   function resetButtons() {
     for (var n = 1; n <= 20; n++) {
       buttons[n].disabled = false;
@@ -91,6 +119,7 @@
   function showQuestion() {
     resetButtons();
     $("street-name").textContent = L.currentStreet(game).n;
+    $("question-lbl").textContent = game.zone === "tout" ? "Où se trouve…" : "Où se trouve… (" + L.ZONE_LABELS[game.zone].toLowerCase() + ")";
     $("feedback").textContent = "";
     $("feedback").className = "feedback";
     $("btn-next").classList.add("hidden");
@@ -101,8 +130,10 @@
     if (!data) return;
     var difficulty = selected("difficulty") || "facile";
     var length = Number(selected("length")) === 20 ? 20 : 10;
-    try { localStorage.setItem("parisRuesQuiz.prefs", JSON.stringify({ difficulty: difficulty, length: length })); } catch (e) {}
-    game = L.newGame(data.streets, { difficulty: difficulty, length: length });
+    var zone = L.normalizeZone(selected("zone"));
+    try { localStorage.setItem("parisRuesQuiz.prefs", JSON.stringify({ difficulty: difficulty, length: length, zone: zone })); } catch (e) {}
+    game = L.newGame(data.streets, { difficulty: difficulty, length: length, zone: zone });
+    applyZone(zone);
     show("screen-game");
     showQuestion();
   }
@@ -120,7 +151,13 @@
     }
     var fb = $("feedback");
     var where = L.formatArrs(arrs);
-    var multi = arrs.length > 1 ? "<small>Cette voie s'étend sur " + arrs.length + " arrondissements&nbsp;: tous comptent comme justes.</small>" : "";
+    var multi = arrs.length > 1 ? "<small>Cette voie s'étend sur " + arrs.length + " arrondissements" +
+      (game.zone === "tout" ? "" : " de la " + L.ZONE_LABELS[game.zone].toLowerCase()) + "&nbsp;: tous comptent comme justes.</small>" : "";
+    if (res.others && res.others.length) {
+      var otherBank = game.zone === "gauche" ? "rive droite" : "rive gauche";
+      multi += "<small>(elle se prolonge aussi " + L.formatArrs(res.others).replace(/^les /, "dans les ").replace(/^le /, "dans le ") +
+        ", sur la " + otherBank + "&nbsp;; seule la partie " + L.ZONE_LABELS[game.zone].toLowerCase() + " compte ici)</small>";
+    }
     if (res.correct) {
       fb.className = "feedback ok";
       fb.innerHTML = "✅ Bravo&nbsp;! <strong>" + escapeHtml(res.street.n) + "</strong> se trouve dans " + where + "." + multi;
@@ -144,7 +181,7 @@
 
   function endGame() {
     var total = game.questions.length;
-    var key = bestKey(game.difficulty, game.length);
+    var key = bestKey(game.difficulty, game.length, game.zone);
     var prev = store(key);
     var record = prev === null || game.score > prev;
     if (record) store(key, game.score);
@@ -158,7 +195,7 @@
       : ratio >= 0.5 ? "Pas mal&nbsp;! Encore un peu d'entraînement et vous serez incollable."
       : "Paris a encore des secrets pour vous… Rejouez pour progresser&nbsp;!";
     $("end-msg").innerHTML = msg;
-    $("end-best").textContent = "Meilleur score (" + labelMode(game.difficulty, game.length) + ") : " + best + " / " + total
+    $("end-best").textContent = "Meilleur score (" + labelMode(game.difficulty, game.length, game.zone) + ") : " + best + " / " + total
       + " · Meilleure série : " + game.bestStreak;
     $("end-record").classList.toggle("hidden", !(record && game.score > 0 && prev !== null));
     if (record && prev === null && game.score > 0) $("end-record").classList.remove("hidden");
@@ -170,6 +207,8 @@
       li.className = h.correct ? "ok" : "ko";
       li.innerHTML = (h.correct ? "✅ " : "❌ ") + "<strong>" + escapeHtml(h.street.n) + "</strong> — " + L.formatArrs(h.street.a)
         + (h.correct ? "" : " (votre réponse : " + L.arrLabel(h.choice) + ")");
+      var others = L.otherArrs(h.street, game.zone);
+      if (others.length) li.innerHTML += " <em>(se prolonge aussi dans " + L.formatArrs(others).replace(/^les? /, "") + ", " + (game.zone === "gauche" ? "rive droite" : "rive gauche") + ")</em>";
       ol.appendChild(li);
     });
     $("review").open = false;
@@ -177,17 +216,36 @@
     updateStartBest();
   }
 
-  function labelMode(difficulty, length) {
-    return (difficulty === "facile" ? "facile" : "difficile") + ", " + length + " questions";
+  function labelMode(difficulty, length, zone) {
+    zone = L.normalizeZone(zone);
+    return (zone === "tout" ? "" : L.ZONE_LABELS[zone].toLowerCase() + ", ") +
+      (difficulty === "facile" ? "facile" : "difficile") + ", " + length + " questions";
   }
 
   function updateStartBest() {
     var difficulty = selected("difficulty") || "facile";
     var length = Number(selected("length")) === 20 ? 20 : 10;
-    var best = store(bestKey(difficulty, length));
+    var zone = L.normalizeZone(selected("zone"));
+    var best = store(bestKey(difficulty, length, zone));
     $("start-best").textContent = best === null
-      ? "Pas encore de meilleur score pour ce mode (" + labelMode(difficulty, length) + ")."
-      : "🏆 Meilleur score (" + labelMode(difficulty, length) + ") : " + best + " / " + length;
+      ? "Pas encore de meilleur score pour ce mode (" + labelMode(difficulty, length, zone) + ")."
+      : "🏆 Meilleur score (" + labelMode(difficulty, length, zone) + ") : " + best + " / " + length;
+    updateCounts();
+  }
+
+  function updateCounts() {
+    if (!data) return;
+    var zone = L.normalizeZone(selected("zone"));
+    var fmt = function (n) { return n.toLocaleString("fr-FR") + " voie" + (n > 1 ? "s" : ""); };
+    $("count-known").textContent = fmt(L.filterStreets(data.streets, "facile", zone).length);
+    $("count-all").textContent = fmt(L.filterStreets(data.streets, "difficile", zone).length);
+    var hint = $("zone-hint");
+    if (zone === "tout") hint.textContent = "";
+    else {
+      var list = L.zoneArrs(zone).map(L.arrLabel);
+      hint.textContent = L.ZONE_LABELS[zone] + " : " + list.slice(0, -1).join(", ") + " et " + list[list.length - 1] +
+        " arrondissements" + (zone === "droite" ? " (îles comprises)" : "") + ". Seuls ces arrondissements sont proposés.";
+    }
   }
 
   function escapeHtml(s) {
@@ -219,7 +277,7 @@
     clearTimeout(keyTimer);
     var v = Number(keyBuffer);
     keyBuffer = "";
-    if (v >= 1 && v <= 20) onAnswer(v);
+    if (v >= 1 && v <= 20 && game && L.inZone(v, game.zone)) onAnswer(v);
   }
 
   function restorePrefs() {
@@ -228,8 +286,10 @@
       if (!p) return;
       var d = document.querySelector('input[name="difficulty"][value="' + p.difficulty + '"]');
       var l = document.querySelector('input[name="length"][value="' + p.length + '"]');
+      var z = document.querySelector('input[name="zone"][value="' + L.normalizeZone(p.zone) + '"]');
       if (d) d.checked = true;
       if (l) l.checked = true;
+      if (z) z.checked = true;
     } catch (e) {}
   }
 
@@ -241,7 +301,7 @@
     $("btn-next").addEventListener("click", onNext);
     $("btn-replay").addEventListener("click", startGame);
     $("btn-menu").addEventListener("click", function () { updateStartBest(); show("screen-start"); });
-    document.querySelectorAll('input[name="difficulty"], input[name="length"]').forEach(function (el) {
+    document.querySelectorAll('input[name="difficulty"], input[name="length"], input[name="zone"]').forEach(function (el) {
       el.addEventListener("change", updateStartBest);
     });
     document.addEventListener("keydown", onKey);
@@ -251,9 +311,7 @@
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (json) {
         data = json;
-        var known = json.streets.filter(function (s) { return s.k === 1; }).length;
-        $("count-known").textContent = known.toLocaleString("fr-FR") + " voies";
-        $("count-all").textContent = json.streets.length.toLocaleString("fr-FR") + " voies";
+        updateCounts();
         $("btn-start").disabled = false;
       })
       .catch(function () {

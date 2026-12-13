@@ -11,7 +11,29 @@ Petit jeu web en français : un nom de voie parisienne s'affiche, et il faut tro
 - Si une voie traverse plusieurs arrondissements, **chacun d'eux est accepté**, et la correction les affiche tous.
 - Le score et la série de bonnes réponses en cours sont affichés pendant la partie.
 - À la fin : score final, meilleure série, « Nouveau record » le cas échéant, et récapitulatif des réponses.
-- Le **meilleur score** de chaque mode (difficulté × nombre de questions) est conservé dans le navigateur (`localStorage`).
+- Le **meilleur score** de chaque mode (zone × difficulté × nombre de questions) est conservé dans le navigateur (`localStorage`).
+
+### Zone
+
+- **Tout Paris** (par défaut) : les 20 arrondissements.
+- **Rive gauche** : 5e, 6e, 7e, 13e, 14e et 15e.
+- **Rive droite** : 1er à 4e, 8e à 12e et 16e à 20e (les îles, dans les 1er et 4e, comptent comme rive droite).
+
+Quand une rive est choisie :
+
+- seules les voies ayant au moins un arrondissement sur cette rive sont proposées ;
+- seuls les boutons des arrondissements de cette rive sont affichés (la disposition « carte » est conservée et recadrée), et une saisie au clavier hors de la rive est ignorée ;
+- pour une voie qui traverse la Seine (ponts, passerelles…), seuls ses arrondissements situés sur la rive choisie comptent ; la correction mentionne alors la suite de la voie sur l'autre rive, par exemple « (elle se prolonge aussi dans le 4e, sur la rive droite…) ».
+
+La zone se combine avec la difficulté :
+
+| Zone | Facile | Difficile |
+| --- | ---: | ---: |
+| Tout Paris | 669 | 6 162 |
+| Rive gauche | 196 | 1 904 |
+| Rive droite | 474 | 4 287 |
+
+Le meilleur score et les réglages mémorisés sont enregistrés par zone (les scores « Tout Paris » déjà enregistrés sont conservés).
 
 ### Difficulté
 
