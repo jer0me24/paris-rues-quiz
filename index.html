@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Jeu : un nom de rue de Paris est proposé, trouvez dans quel arrondissement elle se trouve.">
+  <meta name="theme-color" content="#1f3a5f">
+  <title>Paris – Dans quel arrondissement ?</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231f3a5f'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'%3E?%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Paris <span>·</span> Dans quel arrondissement&nbsp;?</h1>
+  </header>
+
+  <main>
+    <!-- Écran d'accueil -->
+    <section id="screen-start" class="card screen">
+      <p class="lead">Un nom de rue parisienne s'affiche&nbsp;: à vous de trouver dans quel arrondissement elle se trouve.</p>
+
+      <fieldset class="choice">
+        <legend>Difficulté</legend>
+        <label class="opt"><input type="radio" name="difficulty" value="facile" checked>
+          <span><strong>Facile</strong><small>Voies connues&nbsp;: avenues, boulevards, quais et longues rues (<span id="count-known">…</span>)</small></span></label>
+        <label class="opt"><input type="radio" name="difficulty" value="difficile">
+          <span><strong>Difficile</strong><small>Toutes les voies de Paris (<span id="count-all">…</span>)</small></span></label>
+      </fieldset>
+
+      <fieldset class="choice">
+        <legend>Nombre de questions</legend>
+        <div class="seg">
+          <label><input type="radio" name="length" value="10" checked><span>10</span></label>
+          <label><input type="radio" name="length" value="20"><span>20</span></label>
+        </div>
+      </fieldset>
+
+      <p class="best" id="start-best"></p>
+      <button type="button" class="btn primary" id="btn-start">Commencer</button>
+      <p class="hint">Astuce&nbsp;: vous pouvez aussi répondre avec le clavier (touches 1 à 20, puis Entrée).</p>
+      <p class="error hidden" id="load-error">Impossible de charger la liste des rues. Rechargez la page.</p>
+    </section>
+
+    <!-- Écran de jeu -->
+    <section id="screen-game" class="screen hidden">
+      <div class="hud">
+        <div><span class="lbl">Question</span><strong id="hud-q">1 / 10</strong></div>
+        <div><span class="lbl">Score</span><strong id="hud-score">0</strong></div>
+        <div><span class="lbl">Série</span><strong id="hud-streak">0 🔥</strong></div>
+      </div>
+      <div class="progress"><div id="progress-bar"></div></div>
+
+      <div class="card question">
+        <span class="lbl">Où se trouve…</span>
+        <h2 id="street-name">…</h2>
+      </div>
+
+      <div id="grid" class="grid" role="group" aria-label="Choisissez un arrondissement"></div>
+
+      <div id="feedback" class="feedback" aria-live="polite"></div>
+      <button type="button" class="btn primary hidden" id="btn-next">Question suivante</button>
+    </section>
+
+    <!-- Écran de fin -->
+    <section id="screen-end" class="card screen hidden">
+      <h2 id="end-title">Partie terminée&nbsp;!</h2>
+      <p class="final-score"><strong id="end-score">0</strong> / <span id="end-total">10</span></p>
+      <p id="end-msg"></p>
+      <p class="best" id="end-best"></p>
+      <p id="end-record" class="record hidden">🏆 Nouveau record&nbsp;!</p>
+      <details class="review" id="review">
+        <summary>Revoir mes réponses</summary>
+        <ol id="review-list"></ol>
+      </details>
+      <div class="end-actions">
+        <button type="button" class="btn primary" id="btn-replay">Rejouer</button>
+        <button type="button" class="btn" id="btn-menu">Changer les options</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Données&nbsp;: <a href="https://opendata.paris.fr/explore/dataset/denominations-emprises-voies-actuelles/" target="_blank" rel="noopener">Paris Open Data – «&nbsp;Dénominations des emprises des voies actuelles&nbsp;»</a>,
+      sous licence <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License (ODbL)</a>.</p>
+  </footer>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
